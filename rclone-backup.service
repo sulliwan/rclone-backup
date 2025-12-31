@@ -1,0 +1,27 @@
+[Unit]
+Description=Make a Backup with rclone
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+LoadCredentialEncrypted=backblaze_api_key:%h/.config/credstore.encrypted/backblaze_api_key.cred
+LoadCredentialEncrypted=rclone_encryption_password:%h/.config/credstore.encrypted/rclone_encryption_password.cred
+
+Environment="RCLONE_CONFIG_RCB2BUCKET_TYPE=b2"
+Environment="RCLONE_CONFIG_RCB2BUCKET_ACCOUNT=your-key-id"
+Environment="RCLONE_CONFIG_RCB2CRYPT_TYPE=crypt"
+Environment="RCLONE_CONFIG_RCB2CRYPT_REMOTE=RCB2BUCKET:your-bucket-name/%H"
+Environment="RCLONE_CONFIG_RCB2CRYPT_FILENAME_ENCRYPTION=off"
+Environment="RCLONE_CONFIG_RCB2CRYPT_DIRECTORY_NAME_ENCRYPTION=false"
+Environment="RCLONEBACKUP_FOLDERS=%h/"
+Environment="RCLONE_IGNORE_CASE=true"
+Environment="RCLONE_EXCLUDE=*.tmp,*.log,node_modules/"
+
+ExecStart=/bin/bash -c '\
+  export RCLONE_CONFIG_RCB2BUCKET_KEY=$(cat ${CREDENTIALS_DIRECTORY}/backblaze_api_key) && \
+  export RCLONE_CONFIG_RCB2CRYPT_PASSWORD=$(cat ${CREDENTIALS_DIRECTORY}/rclone_encryption_password) && \
+  /usr/bin/rclone sync "$RCLONEBACKUP_FOLDERS" RCB2CRYPT:'
+
+[Install]
+WantedBy=multi-user.target
